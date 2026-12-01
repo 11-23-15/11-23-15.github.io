@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Расходы">
+  <rect width="512" height="512" fill="#0a1023"/>
+  <text x="256" y="300" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="250" font-weight="700" text-anchor="middle">₽</text>
+  <rect x="96" y="378" width="72" height="58" rx="12" fill="#5b7cfa"/>
+  <rect x="220" y="340" width="72" height="96" rx="12" fill="#10b981"/>
+  <rect x="344" y="296" width="72" height="140" rx="12" fill="#f59e0b"/>
+</svg>

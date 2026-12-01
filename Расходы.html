@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0a1023">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Расходы">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <title>Расходы за год</title>
 <style>
   * { box-sizing: border-box; }
@@ -185,6 +192,31 @@
   .banner-btn:hover { background: #dbeafe; }
   .banner-btn.quiet { border-color: #dbe3f1; color: #64748b; }
 
+  /* ---------- Install prompt ---------- */
+  .install-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 14px 18px;
+    border: 1px solid #a7f3d0;
+    border-radius: 14px;
+    background: #ecfdf5;
+    font-size: 13px;
+    color: #065f46;
+  }
+  .install-banner strong { font-weight: 700; }
+  .install-banner .spacer { flex: 1; }
+  .install-banner .banner-btn {
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  .install-banner .banner-btn:hover { background: #d1fae5; }
+  .install-banner .banner-btn.quiet {
+    border-color: #dbe3f1;
+    color: #64748b;
+  }
+
   /* ---------- Summary cards ---------- */
   .stats {
     display: grid;
@@ -314,6 +346,13 @@
     cursor: pointer;
   }
   .tool-btn:hover { background: #f4f7fd; border-color: #bfdbfe; }
+  .tool-btn.primary {
+    border-color: #5b7cfa;
+    background: #5b7cfa;
+    color: #fff;
+  }
+  .tool-btn.primary:hover { background: #4c6ee8; border-color: #4c6ee8; }
+  .tool-btn .narrow { display: none; }
   .mode-badge {
     display: none;
     margin-left: 6px;
@@ -795,6 +834,9 @@
     right: 24px;
     bottom: 24px;
     z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 14px;
     max-width: min(420px, calc(100vw - 32px));
     padding: 12px 16px;
     border-radius: 12px;
@@ -808,7 +850,20 @@
     pointer-events: none;
     transition: opacity .2s ease, transform .2s ease;
   }
-  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .toast button {
+    appearance: none;
+    flex: none;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: #9db4ff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .toast button:hover { color: #fff; text-decoration: underline; }
 
   /* ---------- Small screens ---------- */
   @media (max-width: 720px) {
@@ -821,8 +876,8 @@
     .btn .wide { display: none; }
     .btn .narrow { display: inline; }
 
-    .backup-banner { padding: 12px 14px; font-size: 12px; }
-    .backup-banner .spacer { flex-basis: 100%; height: 0; }
+    .backup-banner, .install-banner { padding: 12px 14px; font-size: 12px; }
+    .backup-banner .spacer, .install-banner .spacer { flex-basis: 100%; height: 0; }
 
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .stat { padding: 14px 14px 14px 16px; border-radius: 14px; }
@@ -837,6 +892,8 @@
     .copy-tools { width: 100%; }
     .copy-tools select { flex: 1; min-width: 0; }
     .copy-tools .tool-btn { flex: none; }
+    .tool-btn .wide { display: none; }
+    .tool-btn .narrow { display: inline; }
     .segmented button { padding: 6px 12px; }
 
     table { min-width: 1250px; font-size: 13px; }
@@ -911,7 +968,7 @@
     }
     .hero::before, .hero::after { display: none; }
     .eyebrow, .hero p.sub, .hero-actions,
-    .backup-banner, .card-tools, .mode-badge,
+    .backup-banner, .install-banner, .card-tools, .mode-badge,
     .month-cards, .toast, .trend { display: none !important; }
     .table-scroll[hidden] { display: block !important; }
     .hero h1 { font-size: 16pt; }
@@ -981,6 +1038,13 @@
     <button type="button" class="banner-btn quiet" id="backupLaterBtn">Напомнить позже</button>
   </div>
 
+  <div class="install-banner" id="installBanner" hidden>
+    <span><strong>Открывать как приложение?</strong> Добавьте страницу на главный экран или рабочий стол — она будет запускаться без ссылки.</span>
+    <span class="spacer"></span>
+    <button type="button" class="banner-btn" id="installBtn">Установить</button>
+    <button type="button" class="banner-btn quiet" id="installLaterBtn">Позже</button>
+  </div>
+
   <section class="stats" aria-label="Сводка">
     <div class="stat" style="--accent:#5b7cfa">
       <div class="label" id="yearLabel">Итого за год</div>
@@ -1017,6 +1081,7 @@
           <select id="copyMonth" aria-label="Месяц для копирования"></select>
           <button type="button" class="tool-btn" id="copyMonthBtn" title="Скопировать суммы выбранного месяца во все остальные">Во все месяцы</button>
         </div>
+        <button type="button" class="tool-btn primary" id="quickFillBtn" title="Открыть месяц в удобном виде для ввода"><span class="wide">Заполнить месяц</span><span class="narrow">Ввести</span></button>
         <div class="segmented" role="group" aria-label="Вид таблицы">
           <button type="button" id="viewTableBtn" aria-pressed="true">Таблица</button>
           <button type="button" id="viewCardsBtn" aria-pressed="false">Карточки</button>
@@ -1068,7 +1133,10 @@
 
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" id="toastUndo" hidden>Отменить</button>
+</div>
 
 <script>
 (() => {
@@ -1237,12 +1305,54 @@
     return mapFor(layer)[cellKey(m, c)] || 0;
   }
 
-  function notify(message) {
+  function hideToast() {
+    document.getElementById('toast').classList.remove('show');
+  }
+
+  function notify(message, undo) {
     const toast = document.getElementById('toast');
-    toast.textContent = message;
+    const text = document.getElementById('toastText');
+    const undoBtn = document.getElementById('toastUndo');
+
+    text.textContent = message;
+    if (typeof undo === 'function') {
+      undoBtn.hidden = false;
+      undoBtn.onclick = () => {
+        undo();
+        hideToast();
+      };
+    } else {
+      undoBtn.hidden = true;
+      undoBtn.onclick = null;
+    }
+
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    toastTimer = setTimeout(hideToast, undo ? 8000 : 3200);
+  }
+
+  function snapshotState() {
+    return {
+      year: displayYear,
+      values: Object.assign(Object.create(null), state.values),
+      plans: Object.assign(Object.create(null), state.plans),
+      names: state.names.slice()
+    };
+  }
+
+  function restoreSnapshot(snapshot) {
+    if (snapshot.year !== displayYear) applyYear(snapshot.year);
+    state.values = Object.assign(Object.create(null), snapshot.values);
+    state.plans = Object.assign(Object.create(null), snapshot.plans);
+    state.names = snapshot.names.slice();
+
+    refreshHeaderInputs();
+    refreshAllInputs();
+    refreshAria();
+    updateYearUI();
+    writeStorage();
+    recalc();
+    notify('Действие отменено.');
   }
 
   function hasAnyData() {
@@ -1517,6 +1627,7 @@
     if (!text || !/[\t\n\r]/.test(text)) return;
 
     event.preventDefault();
+    const snapshot = snapshotState();
     const lines = text.replace(/\r/g, '').split('\n');
     let count = 0;
 
@@ -1530,7 +1641,7 @@
       });
     });
 
-    if (count) notify('Вставлено ячеек: ' + count);
+    if (count) notify('Вставлено ячеек: ' + count, () => restoreSnapshot(snapshot));
   }
 
   function makeMoneyInput(m, c, isCard) {
@@ -1937,6 +2048,7 @@
     monthCards.hidden = !isCards;
     document.getElementById('viewTableBtn').setAttribute('aria-pressed', String(!isCards));
     document.getElementById('viewCardsBtn').setAttribute('aria-pressed', String(isCards));
+    document.getElementById('quickFillBtn').hidden = isCards;
     if (isCards) updateCardView();
   }
 
@@ -2130,6 +2242,7 @@
       'Загруженные разделы заменят текущие, остальные останутся без изменений.';
     if (!window.confirm(question)) return;
 
+    const snapshot = snapshotState();
     if (counts.fact) state.values = imported.fact;
     if (counts.plan) state.plans = imported.plan;
     CATEGORIES.forEach((category, c) => {
@@ -2142,7 +2255,7 @@
     refreshAria();
     updateYearUI();
     recalc();
-    notify('Данные за ' + displayYear + ' год загружены.');
+    notify('Данные за ' + displayYear + ' год загружены.', () => restoreSnapshot(snapshot));
   }
 
   // ---------- Actions ----------
@@ -2150,6 +2263,17 @@
   document.getElementById('modePlanBtn').addEventListener('click', () => setLayer('plan'));
   document.getElementById('viewTableBtn').addEventListener('click', () => setView('table'));
   document.getElementById('viewCardsBtn').addEventListener('click', () => setView('cards'));
+  document.getElementById('quickFillBtn').addEventListener('click', () => {
+    setView('cards');
+    updateCardView(true);
+    setTimeout(() => {
+      const target = cardInputs.find(input => !input.value) || cardInputs[0];
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }, 0);
+  });
 
   document.getElementById('prevMonthBtn').addEventListener('click', () => {
     if (cardMonth > 0) {
@@ -2180,6 +2304,7 @@
     const modeName = layer === 'plan' ? 'план' : 'факт';
     if (!window.confirm('Скопировать ' + MONTHS[sourceMonth] + ' (' + modeName + ') во все остальные месяцы?\nСуммы в других месяцах будут заменены.')) return;
 
+    const snapshot = snapshotState();
     MONTHS.forEach((month, m) => {
       if (m === sourceMonth) return;
       CATEGORIES.forEach((category, c) => {
@@ -2193,12 +2318,13 @@
     save();
     refreshAllInputs();
     recalc();
-    notify('Скопировано в 11 месяцев: ' + modeName + '.');
+    notify('Скопировано в 11 месяцев: ' + modeName + '.', () => restoreSnapshot(snapshot));
   });
 
   document.getElementById('clearBtn').addEventListener('click', () => {
     if (!window.confirm('Очистить все суммы (факт и план) за ' + displayYear + ' год?\nНазвания категорий вернутся к исходным.')) return;
 
+    const snapshot = snapshotState();
     state.values = emptyMap();
     state.plans = emptyMap();
     state.names = DEFAULT_NAMES.slice();
@@ -2208,7 +2334,7 @@
     refreshAria();
     writeStorage();
     recalc();
-    notify('Данные за ' + displayYear + ' год очищены.');
+    notify('Данные за ' + displayYear + ' год очищены.', () => restoreSnapshot(snapshot));
   });
 
   document.getElementById('printBtn').addEventListener('click', () => window.print());
@@ -2252,6 +2378,69 @@
       yearInput.blur();
     }
   });
+
+  // ---------- App install ----------
+  const INSTALL_DISMISSED_KEY = 'expenses:installDismissed:v1';
+  const installBanner = document.getElementById('installBanner');
+  const installBtn = document.getElementById('installBtn');
+  const installLaterBtn = document.getElementById('installLaterBtn');
+  let deferredInstallPrompt = null;
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function isIos() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function showInstallBanner() {
+    if (isStandalone() || readSetting(INSTALL_DISMISSED_KEY, '') === '1') return;
+    installBanner.hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    showInstallBanner();
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBanner.hidden = true;
+      if (choice.outcome === 'accepted') notify('Приложение установлено.');
+      return;
+    }
+    if (isIos()) {
+      window.alert('В Safari: нажмите «Поделиться» → «На главный экран», затем «Добавить».');
+    } else {
+      window.alert('В меню браузера выберите «Установить страницу как приложение» или «Добавить на рабочий стол».');
+    }
+    installBanner.hidden = true;
+    writeSetting(INSTALL_DISMISSED_KEY, '1');
+  });
+
+  installLaterBtn.addEventListener('click', () => {
+    installBanner.hidden = true;
+    writeSetting(INSTALL_DISMISSED_KEY, '1');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.hidden = true;
+    writeSetting(INSTALL_DISMISSED_KEY, '1');
+  });
+
+  if (isIos()) showInstallBanner();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 
   // ---------- Init ----------
   setLayerUI();
