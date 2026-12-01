@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0a1023">
+<title>Расходы за год</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    min-height: 100vh;
+    padding: 26px 20px 64px;
+    font-family: "Segoe UI", system-ui, -apple-system, "Inter", Roboto, Arial, sans-serif;
+    color: #0f172a;
+    background:
+      radial-gradient(1100px 520px at 85% -15%, #dbe4ff 0%, rgba(219, 228, 255, 0) 60%),
+      radial-gradient(900px 500px at -10% 20%, #e8f7f0 0%, rgba(232, 247, 240, 0) 55%),
+      #f3f5fa;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- Header ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 26px 30px;
+    border-radius: 24px;
+    color: #fff;
+    background: linear-gradient(120deg, #0a1023 0%, #15214a 52%, #1c2f6e 100%);
+    box-shadow: 0 30px 60px -34px rgba(9, 16, 38, .9);
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: -220px; right: -100px;
+    width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(91, 124, 250, .55) 0%, rgba(91, 124, 250, 0) 65%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: 18%; bottom: -240px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(16, 185, 129, .28) 0%, rgba(16, 185, 129, 0) 65%);
+    pointer-events: none;
+  }
+  .hero-copy { position: relative; z-index: 1; }
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #93a8ff;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .hero h1 em { font-style: normal; color: #9db4ff; }
+  .year-input {
+    width: 4.5ch;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 2px dashed rgba(157, 180, 255, .5);
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: #9db4ff;
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: inherit;
+    text-align: center;
+    outline: none;
+    cursor: text;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .year-input:hover { border-bottom-color: #9db4ff; }
+  .year-input:focus {
+    border-bottom-color: #fff;
+    background: rgba(255, 255, 255, .08);
+  }
+  .hero p.sub {
+    margin: 8px 0 0;
+    max-width: 580px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #b9c5e8;
+  }
+  .hero-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn {
+    appearance: none;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .18s ease, transform .18s ease, border-color .18s ease;
+  }
+  .btn .narrow { display: none; }
+  .btn:hover {
+    background: rgba(255, 255, 255, .16);
+    border-color: rgba(255, 255, 255, .34);
+    transform: translateY(-1px);
+  }
+  .btn:active { transform: translateY(0); }
+  .btn:focus-visible {
+    outline: 2px solid #9db4ff;
+    outline-offset: 2px;
+  }
+  .btn.danger {
+    color: #ffbcbc;
+    border-color: rgba(255, 120, 120, .35);
+  }
+  .btn.danger:hover { background: rgba(239, 68, 68, .18); }
+
+  /* ---------- Backup reminder ---------- */
+  .backup-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 14px 18px;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    background: #eff6ff;
+    font-size: 13px;
+    color: #1e3a8a;
+  }
+  .backup-banner strong { font-weight: 700; }
+  .backup-banner .spacer { flex: 1; }
+  .banner-btn {
+    appearance: none;
+    padding: 7px 12px;
+    border: 1px solid #93c5fd;
+    border-radius: 9px;
+    background: #fff;
+    color: #1d4ed8;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .banner-btn:hover { background: #dbeafe; }
+  .banner-btn.quiet { border-color: #dbe3f1; color: #64748b; }
+
+  /* ---------- Summary cards ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+  }
+  .stat {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 20px 18px 24px;
+    border: 1px solid #e5e9f2;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 12px 30px -22px rgba(15, 23, 42, .4);
+  }
+  .stat::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 4px;
+    background: var(--accent, #5b7cfa);
+  }
+  .stat .label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+  .stat .value {
+    margin-top: 7px;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stat .note {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: #7c889e;
+  }
+  .stat.is-over .value { color: #dc2626; }
+  .stat.is-under .value { color: #059669; }
+
+  /* ---------- Table card ---------- */
+  .table-card {
+    overflow: hidden;
+    border: 1px solid #e5e9f2;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 12px 30px -22px rgba(15, 23, 42, .4);
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .card-head p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #7c889e;
+  }
+  .table-card .card-head { padding: 20px 22px 14px; }
+  .card-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #dbe3f1;
+    border-radius: 11px;
+    background: #f4f7fd;
+  }
+  .segmented button {
+    appearance: none;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .segmented button[aria-pressed="true"] {
+    background: #fff;
+    color: #1d4ed8;
+    box-shadow: 0 1px 5px rgba(15, 23, 42, .12);
+  }
+  .segmented button:focus-visible { outline: 2px solid #93a8ff; outline-offset: 1px; }
+  .copy-tools { display: inline-flex; align-items: center; gap: 6px; }
+  .copy-tools select,
+  .card-nav select {
+    padding: 6px 8px;
+    border: 1px solid #dbe3f1;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tool-btn {
+    appearance: none;
+    padding: 6px 11px;
+    border: 1px solid #dbe3f1;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tool-btn:hover { background: #f4f7fd; border-color: #bfdbfe; }
+  .mode-badge {
+    display: none;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    vertical-align: 2px;
+  }
+  body.mode-plan .mode-badge { display: inline-block; }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    min-width: 1512px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+  }
+
+  /* Head */
+  thead th {
+    padding: 12px 12px;
+    text-align: right;
+    vertical-align: bottom;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--c, #334155) 45%, #1e293b);
+    background: #f4f7fd;
+    background: color-mix(in srgb, var(--c, #94a3b8) 13%, #fff);
+    border-bottom: 2px solid #dbe3f1;
+    border-bottom: 2px solid color-mix(in srgb, var(--c, #94a3b8) 42%, #fff);
+    border-left: 1px solid rgba(255, 255, 255, .8);
+  }
+  thead th.th-month {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 118px;
+    min-width: 118px;
+    max-width: 118px;
+    padding: 14px 20px;
+    text-align: left;
+    color: #64748b;
+    background: #f8fafc;
+    border-bottom: 2px solid #e5e9f2;
+    border-left: 0;
+    box-shadow: 1px 0 0 #e9edf5;
+  }
+  thead th.th-total {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    width: 138px;
+    min-width: 138px;
+    color: #fff;
+    background: #0f172a;
+    border-bottom-color: #0f172a;
+    border-left: 1px solid #cbd5e1;
+  }
+  .col-label {
+    display: block;
+    text-align: center;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+  .col-label.is-placeholder {
+    color: color-mix(in srgb, var(--c, #94a3b8) 45%, #94a3b8);
+    font-weight: 600;
+  }
+  .col-name {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: center;
+    outline: none;
+    box-shadow: 0 1px 0 currentColor;
+  }
+  .col-name::placeholder {
+    color: color-mix(in srgb, var(--c, #94a3b8) 50%, #94a3b8);
+    font-weight: 600;
+  }
+  thead th.th-editable { padding: 8px 6px; cursor: text; vertical-align: middle; }
+
+  /* Body */
+  tbody th.th-month {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    padding: 12px 14px 12px 20px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #fff;
+    border-bottom: 1px solid #eef1f7;
+    box-shadow: 1px 0 0 #eef1f7;
+  }
+  tbody td.money {
+    padding: 0;
+    background: #fbfcff;
+    background: color-mix(in srgb, var(--c) 4%, #fff);
+    border-bottom: 1px solid #eef1f7;
+    border-left: 1px solid #fff;
+  }
+  tbody tr:hover td.money {
+    background: color-mix(in srgb, var(--c) 8%, #fff);
+  }
+  tbody td.money:focus-within {
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--c);
+  }
+  .money input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    border: 0;
+    background: transparent;
+    color: #172033;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+  }
+  .money input::placeholder { color: #c4cddd; font-weight: 400; }
+
+  body.mode-plan tbody td.money {
+    background: #fffdf5;
+    background: color-mix(in srgb, var(--c) 6%, #fffdf5);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, .12);
+  }
+  body.mode-plan .money input { color: #8a5a00; }
+
+  tbody td.row-total {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    padding: 12px 14px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #1e2a5e;
+    background: #f3f6ff;
+    border-bottom: 1px solid #e3e9f8;
+    border-left: 1px solid #e3e9f8;
+  }
+  tbody td.row-total.is-zero { color: #98a3b8; font-weight: 600; }
+  body.mode-plan tbody td.row-total { color: #92400e; background: #fffbeb; }
+
+  tbody tr.is-now th.th-month {
+    color: #1d4ed8;
+    background: #eef4ff;
+    box-shadow: inset 3px 0 0 #5b7cfa, 1px 0 0 #dbe5ff;
+  }
+  tbody tr.is-now td.money {
+    box-shadow: inset 0 1px 0 #dbe5ff, inset 0 -1px 0 #dbe5ff;
+  }
+  tbody tr.is-now td.money:focus-within {
+    box-shadow: inset 0 0 0 2px var(--c);
+  }
+  tbody tr.is-now td.row-total {
+    color: #1d3f9e;
+    background: #e8efff;
+    border-bottom-color: #d3e0ff;
+    box-shadow: inset 0 1px 0 #dbe5ff, inset 0 -1px 0 #dbe5ff;
+  }
+  .now-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #5b7cfa;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+  }
+  .month-total { display: none; }
+  .foot-short { display: none; }
+  .mobile-only { display: none; }
+
+  /* Foot */
+  tfoot th,
+  tfoot td {
+    padding: 12px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--c, #334155) 50%, #0f172a);
+    background: #f6f8fd;
+    background: color-mix(in srgb, var(--c, #94a3b8) 12%, #fff);
+    border-top: 2px solid #dbe2ef;
+    border-top: 2px solid color-mix(in srgb, var(--c, #94a3b8) 40%, #fff);
+    border-left: 1px solid #fff;
+  }
+  tfoot th {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    padding-left: 20px;
+    text-align: left;
+    color: #334155;
+    background: #eef2f9;
+    border-top: 2px solid #cbd5e1;
+    border-left: 0;
+    box-shadow: 1px 0 0 #e2e8f0;
+  }
+  tfoot td.grand {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    color: #fff;
+    background: #0f172a;
+    border-top-color: #0f172a;
+    border-left: 1px solid #0f172a;
+    font-size: 14px;
+  }
+  body.mode-plan tfoot td.grand { background: #92400e; border-top-color: #92400e; }
+  tfoot td.is-zero { opacity: .6; }
+
+  .table-hint {
+    margin: 0;
+    padding: 12px 22px;
+    border-top: 1px solid #eef1f7;
+    background: #fbfcff;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #7c889e;
+  }
+
+  /* ---------- Mobile month cards ---------- */
+  .month-cards { padding: 16px 18px 18px; }
+  .card-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .nav-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    border: 1px solid #dbe3f1;
+    border-radius: 10px;
+    background: #fff;
+    color: #334155;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .nav-arrow:disabled { opacity: .4; cursor: default; }
+  .card-nav-title { font-size: 16px; font-weight: 700; }
+  .card-nav-total {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #1d4ed8;
+  }
+  body.mode-plan .card-nav-total { color: #92400e; }
+  .card-now-badge {
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #5b7cfa;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    vertical-align: 2px;
+  }
+  .month-card {
+    overflow: hidden;
+    max-width: 560px;
+    margin: 0 auto;
+    border: 1px solid #e5e9f2;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .card-cat-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(100px, 150px);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #eef1f7;
+    border-left: 4px solid var(--c);
+    background: color-mix(in srgb, var(--c) 4%, #fff);
+  }
+  .card-cat-row:last-child { border-bottom: 0; }
+  .card-cat-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-cat-row .money input { padding: 10px 8px; }
+
+  /* ---------- Breakdown ---------- */
+  .breakdown, .trend {
+    padding: 22px 24px;
+    border: 1px solid #e5e9f2;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 12px 30px -22px rgba(15, 23, 42, .4);
+  }
+  .breakdown .card-head, .trend .card-head { padding-bottom: 16px; }
+  .empty {
+    margin: 0;
+    padding: 16px;
+    border: 1px dashed #dbe3f1;
+    border-radius: 12px;
+    background: #fbfcff;
+    font-size: 13.5px;
+    color: #7c889e;
+    text-align: center;
+  }
+  .bars {
+    display: grid;
+    gap: 14px 36px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 1000px) {
+    .bars { grid-template-columns: 1fr 1fr; }
+  }
+  .bar-item {
+    display: grid;
+    grid-template-columns: minmax(120px, 170px) minmax(70px, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+  }
+  .bar-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: #334155;
+    font-weight: 600;
+  }
+  .bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #eef2f9;
+    overflow: hidden;
+  }
+  .bar-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--c);
+    transition: width .35s ease;
+  }
+  .bar-amount {
+    min-width: 108px;
+    color: #0f172a;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .bar-pct {
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a96ab;
+  }
+
+  /* ---------- Monthly trend ---------- */
+  .legend { display: inline-flex; gap: 12px; font-size: 11.5px; color: #64748b; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i {
+    display: inline-block;
+    width: 9px; height: 9px;
+    border-radius: 2px;
+    background: #5b7cfa;
+  }
+  .legend i.plan { background: #cbd5e1; }
+  .trend-scroll { overflow-x: auto; padding-top: 6px; }
+  .trend-chart {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(36px, 1fr));
+    gap: 6px;
+    min-width: 520px;
+    align-items: end;
+  }
+  .trend-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border-radius: 8px;
+  }
+  .trend-item.is-now { background: #eef4ff; }
+  .trend-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    height: 120px;
+  }
+  .trend-bar {
+    width: 11px;
+    height: 0;
+    border-radius: 4px 4px 0 0;
+    background: #5b7cfa;
+    transition: height .3s ease;
+  }
+  .trend-bar.plan { background: #cbd5e1; }
+  .trend-value {
+    font-size: 9px;
+    font-weight: 700;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .trend-label { font-size: 10px; color: #7c889e; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 10000;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #0f172a;
+    color: #fff;
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .8);
+    font-size: 13px;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 720px) {
+    body { padding: 16px 10px 40px; }
+    .hero { padding: 18px; gap: 16px; border-radius: 20px; }
+    .hero h1 { font-size: 23px; }
+    .hero p.sub { font-size: 13px; }
+    .hero-actions { width: 100%; gap: 8px; }
+    .btn { flex: 1; padding: 10px 8px; font-size: 13px; text-align: center; }
+    .btn .wide { display: none; }
+    .btn .narrow { display: inline; }
+
+    .backup-banner { padding: 12px 14px; font-size: 12px; }
+    .backup-banner .spacer { flex-basis: 100%; height: 0; }
+
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat { padding: 14px 14px 14px 16px; border-radius: 14px; }
+    .stat .label { font-size: 10.5px; letter-spacing: .05em; }
+    .stat .value { font-size: 20px; margin-top: 4px; }
+    .stat .note { font-size: 11px; }
+
+    .table-card .card-head { padding: 14px 14px 10px; }
+    .table-hint { padding: 12px 14px; }
+    .mobile-only { display: inline; }
+    .card-tools { width: 100%; gap: 8px; }
+    .copy-tools { width: 100%; }
+    .copy-tools select { flex: 1; min-width: 0; }
+    .copy-tools .tool-btn { flex: none; }
+    .segmented button { padding: 6px 12px; }
+
+    table { min-width: 1250px; font-size: 13px; }
+    thead th { padding: 10px 6px; font-size: 10px; }
+    thead th.th-editable { padding: 7px 4px; }
+    thead th.th-month {
+      width: 96px;
+      min-width: 96px;
+      max-width: 96px;
+      padding: 8px 8px 8px 10px;
+    }
+    .col-name { font-size: 16px; }
+    tbody th.th-month {
+      width: 96px;
+      padding: 8px 8px 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.2;
+    }
+    .month-name { display: block; }
+    .month-total {
+      display: block;
+      margin-top: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #5b6b85;
+      font-variant-numeric: tabular-nums;
+    }
+    tbody tr.is-now .month-total { color: #1d4ed8; }
+    .now-badge { display: none; }
+
+    thead th.th-total,
+    tbody td.row-total,
+    tfoot td.grand { display: none; }
+
+    tfoot th { padding: 8px; font-size: 11px; }
+    .foot-long { display: none; }
+    .foot-short { display: inline; }
+
+    .money input { padding: 12px 8px; font-size: 16px; }
+
+    .month-cards { padding: 14px 12px 16px; }
+    .card-nav-title { font-size: 15px; }
+    .card-cat-row { grid-template-columns: minmax(100px, 1fr) minmax(104px, 140px); }
+
+    .breakdown, .trend { padding: 18px 14px; }
+    .bar-item { grid-template-columns: minmax(90px, 130px) minmax(50px, 1fr) auto; }
+    .bar-amount { min-width: 92px; }
+  }
+
+  @media (max-width: 360px) {
+    .hero-actions { gap: 6px; }
+    .btn { padding: 10px 4px; font-size: 12px; }
+    .card-cat-row { grid-template-columns: minmax(88px, 1fr) minmax(100px, 130px); }
+  }
+
+  /* ---------- Print ---------- */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+
+    body { padding: 0; background: #fff; }
+
+    .page { max-width: none; gap: 10px; }
+
+    .hero {
+      padding: 10px 14px;
+      border: 1px solid #dfe5ef;
+      border-radius: 10px;
+      color: #0f172a;
+      background: #fff !important;
+      box-shadow: none;
+    }
+    .hero::before, .hero::after { display: none; }
+    .eyebrow, .hero p.sub, .hero-actions,
+    .backup-banner, .card-tools, .mode-badge,
+    .month-cards, .toast, .trend { display: none !important; }
+    .table-scroll[hidden] { display: block !important; }
+    .hero h1 { font-size: 16pt; }
+    .hero h1 em { color: #0f172a; }
+    .year-input {
+      width: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #0f172a;
+    }
+
+    .stats, .breakdown, .table-hint { display: none; }
+
+    .table-card {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .table-card .card-head { padding: 0 0 6px; }
+    .table-scroll { overflow: visible; }
+
+    table { min-width: 0; width: 100%; font-size: 8.5pt; }
+
+    thead th { padding: 6px 5px; font-size: 7pt; }
+    .col-name { font-size: 7pt; }
+    tbody th.th-month, tfoot th { padding: 5px 6px; }
+    tbody td.row-total, tfoot td, tfoot td.grand { padding: 5px 6px; }
+    .money input { padding: 5px; font-size: 8.5pt; }
+
+    thead th.th-month, thead th.th-total,
+    tbody th.th-month, tbody td.row-total,
+    tfoot th, tfoot td.grand {
+      position: static !important;
+      box-shadow: none !important;
+    }
+    tbody tr.is-now td.money { box-shadow: none; }
+    .now-badge { display: none; }
+
+    tr { break-inside: avoid; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Личный бюджет</p>
+      <h1>Расходы на <em><input id="yearInput" class="year-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Год таблицы" title="Нажмите, чтобы изменить год" autocomplete="off" spellcheck="false"> год</em></h1>
+      <p class="sub">Вносите суммы по месяцам — итоги за месяц, за год и по каждой категории считаются автоматически. Год и названия трат можно менять.</p>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="btn" id="importBtn" title="Загрузить данные из CSV"><span class="wide">Импорт CSV</span><span class="narrow">CSV ↑</span></button>
+      <button type="button" class="btn" id="csvBtn" title="Скачать копию данных"><span class="wide">Скачать CSV</span><span class="narrow">CSV ↓</span></button>
+      <button type="button" class="btn" id="printBtn">Печать</button>
+      <button type="button" class="btn danger" id="clearBtn"><span class="wide">Очистить всё</span><span class="narrow">Сброс</span></button>
+    </div>
+    <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+  </header>
+
+  <div class="backup-banner" id="backupBanner" hidden>
+    <span><strong>Не забудьте копию.</strong> Данные хранятся только в этом браузере — очистка браузера удалит их.</span>
+    <span class="spacer"></span>
+    <button type="button" class="banner-btn" id="backupNowBtn">Скачать CSV</button>
+    <button type="button" class="banner-btn quiet" id="backupLaterBtn">Напомнить позже</button>
+  </div>
+
+  <section class="stats" aria-label="Сводка">
+    <div class="stat" style="--accent:#5b7cfa">
+      <div class="label" id="yearLabel">Итого за год</div>
+      <div class="value" id="yearTotal">0 ₽</div>
+      <div class="note" id="yearNote">13 категорий</div>
+    </div>
+    <div class="stat" style="--accent:#8b5cf6">
+      <div class="label" id="avgLabel">В среднем за месяц</div>
+      <div class="value" id="avgMonth">0 ₽</div>
+      <div class="note">если разделить сумму за год на 12</div>
+    </div>
+    <div class="stat" style="--accent:#10b981">
+      <div class="label" id="nowLabel">К оплате в этом месяце</div>
+      <div class="value" id="nowTotal">0 ₽</div>
+      <div class="note" id="nowNote">текущий месяц подсвечен в таблице</div>
+    </div>
+    <div class="stat" id="diffStat" style="--accent:#f59e0b">
+      <div class="label">Отклонение от плана</div>
+      <div class="value" id="diffTotal">—</div>
+      <div class="note" id="diffNote">заполните план, чтобы видеть разницу</div>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="card-head">
+      <h2>Платежи по месяцам <span class="mode-badge" id="modeBadge">редактируется план</span></h2>
+      <p>Суммы в рублях · нажмите на ячейку, чтобы заполнить</p>
+      <div class="card-tools">
+        <div class="segmented" role="group" aria-label="Режим заполнения">
+          <button type="button" id="modeFactBtn" aria-pressed="true">Факт</button>
+          <button type="button" id="modePlanBtn" aria-pressed="false">План</button>
+        </div>
+        <div class="copy-tools">
+          <select id="copyMonth" aria-label="Месяц для копирования"></select>
+          <button type="button" class="tool-btn" id="copyMonthBtn" title="Скопировать суммы выбранного месяца во все остальные">Во все месяцы</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Вид таблицы">
+          <button type="button" id="viewTableBtn" aria-pressed="true">Таблица</button>
+          <button type="button" id="viewCardsBtn" aria-pressed="false">Карточки</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-scroll" id="tableScroll">
+      <table id="expenseTable">
+        <caption class="sr-only">Расходы по месяцам: категории, суммы и итоги в рублях</caption>
+        <thead></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+
+    <div class="month-cards" id="monthCards" hidden>
+      <div class="card-nav">
+        <button type="button" class="nav-arrow" id="prevMonthBtn" aria-label="Предыдущий месяц">‹</button>
+        <select id="cardMonth" aria-label="Выберите месяц"></select>
+        <div><span class="card-nav-title" id="cardMonthTitle">Январь</span><span class="card-now-badge" id="cardNowBadge" hidden>сейчас</span></div>
+        <span class="card-nav-total" id="cardMonthTotal">0 ₽</span>
+        <button type="button" class="nav-arrow" id="nextMonthBtn" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="month-card" id="monthCardBody"></div>
+    </div>
+
+    <p class="table-hint">Нажмите на название категории, чтобы переименовать её. Стрелки переводят между ячейками, из Excel можно вставлять сразу несколько сумм. У каждого года свои данные, они сохраняются в этом браузере автоматически. <span class="mobile-only">На телефоне удобнее вид «Карточки» — листайте месяцы стрелками.</span></p>
+  </section>
+
+  <section class="breakdown">
+    <div class="card-head">
+      <h2>Структура расходов за год</h2>
+      <p>Что занимает большую часть бюджета</p>
+    </div>
+    <p class="empty" id="breakdownEmpty">Пока нет данных — впишите суммы в таблицу выше.</p>
+    <ul class="bars" id="breakdownList" hidden></ul>
+  </section>
+
+  <section class="trend">
+    <div class="card-head">
+      <h2>Динамика по месяцам</h2>
+      <span class="legend"><span><i></i> факт</span><span><i class="plan"></i> план</span></span>
+    </div>
+    <p class="empty" id="trendEmpty">Пока нет данных для графика.</p>
+    <div class="trend-scroll" id="trendScroll" hidden><div class="trend-chart" id="trendChart"></div></div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CURRENT_YEAR = new Date().getFullYear();
+  const TODAY = new Date().getMonth();
+  const MIN_YEAR = 2000;
+  const MAX_YEAR = 2100;
+  const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const MONTHS_IN = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+  const SHORT_MONTHS = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+
+  const CATEGORIES = [
+    { name: 'Сотовая связь', color: '#5b7cfa' },
+    { name: 'Сервер',         color: '#8b5cf6' },
+    { name: 'Учёба',          color: '#ec4899' },
+    { name: 'ИИ',             color: '#0891b2' },
+    { name: 'Кварплата',      color: '#f59e0b' },
+    { name: 'Свет',           color: '#eab308' },
+    { name: 'Газ',            color: '#f97316' },
+    { name: 'Дорога',         color: '#10b981' },
+    { name: '',               color: '#14b8a6', free: 1 },
+    { name: '',               color: '#84cc16', free: 2 },
+    { name: '',               color: '#64748b', free: 3 },
+    { name: '',               color: '#ef4444', free: 4 },
+    { name: '',               color: '#c026d3', free: 5 }
+  ];
+  const DEFAULT_NAMES = CATEGORIES.map(category => category.name);
+  const CC = CATEGORIES.length;
+
+  const SELECTED_YEAR_KEY = 'expenses:selectedYear:v1';
+  const LAYER_KEY = 'expenses:layer:v1';
+  const VIEW_KEY = 'expenses:view:v1';
+  const LAST_BACKUP_KEY = 'expenses:lastBackup:v1';
+  const SNOOZE_KEY = 'expenses:backupSnooze:v1';
+  const yearKey = year => 'expenses:' + year + ':v1';
+
+  // ---------- Settings & storage ----------
+  function readSetting(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : value;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch (error) {
+      /* Хранилище недоступно. */
+    }
+  }
+
+  function readSelectedYear() {
+    const savedYear = Number.parseInt(readSetting(SELECTED_YEAR_KEY, ''), 10);
+    if (Number.isInteger(savedYear) && savedYear >= MIN_YEAR && savedYear <= MAX_YEAR) return savedYear;
+    return CURRENT_YEAR;
+  }
+
+  function emptyMap() {
+    return Object.create(null);
+  }
+
+  function loadStateFor(year) {
+    const loaded = {
+      values: emptyMap(),
+      plans: emptyMap(),
+      names: DEFAULT_NAMES.slice()
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(yearKey(year)) || 'null');
+      if (saved && typeof saved === 'object') {
+        ['values', 'plans'].forEach(field => {
+          if (saved[field] && typeof saved[field] === 'object') {
+            Object.entries(saved[field]).forEach(([key, value]) => {
+              const num = Number(value);
+              if (Number.isFinite(num) && num !== 0) loaded[field][key] = num;
+            });
+          }
+        });
+        if (Array.isArray(saved.names)) {
+          CATEGORIES.forEach((category, index) => {
+            if (typeof saved.names[index] === 'string') loaded.names[index] = saved.names[index];
+          });
+        }
+      }
+    } catch (error) {
+      /* Хранилище недоступно или старый формат — работаем с пустыми данными. */
+    }
+
+    return loaded;
+  }
+
+  let displayYear = readSelectedYear();
+  const state = loadStateFor(displayYear);
+  let layer = readSetting(LAYER_KEY, 'fact') === 'plan' ? 'plan' : 'fact';
+  const mobileByDefault = window.matchMedia('(max-width: 720px)').matches;
+  let view = readSetting(VIEW_KEY, mobileByDefault ? 'cards' : 'table') === 'cards' ? 'cards' : 'table';
+  let cardMonth = displayYear === CURRENT_YEAR ? TODAY : 0;
+
+  let saveTimer = null;
+  let toastTimer = null;
+
+  function writeStorage() {
+    try {
+      localStorage.setItem(yearKey(displayYear), JSON.stringify({
+        values: state.values,
+        plans: state.plans,
+        names: state.names
+      }));
+    } catch (error) {
+      notify('Не удалось сохранить данные в браузере.');
+    }
+  }
+
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(writeStorage, 250);
+  }
+
+  window.addEventListener('pagehide', () => {
+    clearTimeout(saveTimer);
+    writeStorage();
+    writeSetting(SELECTED_YEAR_KEY, String(displayYear));
+  });
+
+  // ---------- Helpers ----------
+  const numberFmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+  const money = value => numberFmt.format(value) + ' ₽';
+  const localized = value => numberFmt.format(value);
+
+  function parseValue(raw) {
+    const cleaned = String(raw)
+      .replace(/\s+/g, '')
+      .replace(',', '.')
+      .replace(/[^0-9.]/g, '');
+    const value = Number.parseFloat(cleaned);
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  function shortMoney(value) {
+    if (!value) return '';
+    if (Math.abs(value) >= 10000) return localized(Math.round(value / 1000)) + 'к';
+    if (Math.abs(value) >= 1000) return localized(Math.round(value / 100) / 10) + 'к';
+    return localized(Math.round(value));
+  }
+
+  function labelFor(index) {
+    const category = CATEGORIES[index];
+    const custom = (state.names[index] || '').trim();
+    return custom || category.name || ('Свободная ' + category.free);
+  }
+
+  function mapFor(layerName) {
+    return layerName === 'plan' ? state.plans : state.values;
+  }
+
+  function cellKey(m, c) {
+    return m + '_' + c;
+  }
+
+  function displayedValue(m, c) {
+    return mapFor(layer)[cellKey(m, c)] || 0;
+  }
+
+  function notify(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+  }
+
+  function hasAnyData() {
+    return Object.values(state.values).some(value => value > 0) ||
+      Object.values(state.plans).some(value => value > 0);
+  }
+
+  function updateBackupBanner() {
+    const banner = document.getElementById('backupBanner');
+    const last = Number(readSetting(LAST_BACKUP_KEY, '0'));
+    const snoozed = readSetting(SNOOZE_KEY, '') === new Date().toISOString().slice(0, 10);
+    const stale = !last || Date.now() - last > 14 * 24 * 60 * 60 * 1000;
+    banner.hidden = !(hasAnyData() && stale && !snoozed);
+  }
+
+  function downloadCsv() {
+    const exportLayer = (layerName, withPlans) => {
+      const map = mapFor(layerName);
+      const header = ['Месяц', ...CATEGORIES.map((category, index) => labelFor(index)), 'Итого за месяц'];
+      const lines = [header.map(csvCell).join(';')];
+      const columnSums = new Array(CC).fill(0);
+      let grand = 0;
+
+      MONTHS.forEach((month, m) => {
+        let rowSum = 0;
+        const cells = CATEGORIES.map((category, c) => {
+          const value = map[cellKey(m, c)] || 0;
+          rowSum += value;
+          columnSums[c] += value;
+          return csvNumber(value);
+        });
+        grand += rowSum;
+        lines.push([month, ...cells, csvNumber(rowSum)].map(csvCell).join(';'));
+      });
+
+      lines.push(['Итого за год', ...columnSums.map(csvNumber), csvNumber(grand)].map(csvCell).join(';'));
+      return lines;
+    };
+
+    const lines = exportLayer('fact');
+    if (Object.values(state.plans).some(value => value > 0)) {
+      lines.push('');
+      lines.push('ПЛАН');
+      lines.push(...exportLayer('plan'));
+    }
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Расходы-' + displayYear + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    writeSetting(LAST_BACKUP_KEY, String(Date.now()));
+    document.getElementById('backupBanner').hidden = true;
+    notify('Копия за ' + displayYear + ' год скачана.');
+  }
+
+  function csvCell(value) {
+    const text = String(value == null ? '' : value);
+    return /[";\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function csvNumber(value) {
+    if (!value) return '';
+    return String(Math.round(value * 100) / 100).replace('.', ',');
+  }
+
+  // ---------- DOM references ----------
+  const table = document.getElementById('expenseTable');
+  const tbody = table.tBodies[0];
+  const tfoot = table.tFoot;
+  const yearInput = document.getElementById('yearInput');
+  const yearTotalEl = document.getElementById('yearTotal');
+  const yearLabelEl = document.getElementById('yearLabel');
+  const avgMonthEl = document.getElementById('avgMonth');
+  const avgLabelEl = document.getElementById('avgLabel');
+  const nowTotalEl = document.getElementById('nowTotal');
+  const nowLabelEl = document.getElementById('nowLabel');
+  const nowNoteEl = document.getElementById('nowNote');
+  const diffTotalEl = document.getElementById('diffTotal');
+  const diffNoteEl = document.getElementById('diffNote');
+  const diffStat = document.getElementById('diffStat');
+  const breakdownList = document.getElementById('breakdownList');
+  const breakdownEmpty = document.getElementById('breakdownEmpty');
+  const trendEmpty = document.getElementById('trendEmpty');
+  const trendScroll = document.getElementById('trendScroll');
+  const trendChart = document.getElementById('trendChart');
+  const tableScroll = document.getElementById('tableScroll');
+  const monthCards = document.getElementById('monthCards');
+  const cardMonthSelect = document.getElementById('cardMonth');
+  const copyMonthSelect = document.getElementById('copyMonth');
+  const cardMonthTitle = document.getElementById('cardMonthTitle');
+  const cardNowBadge = document.getElementById('cardNowBadge');
+  const cardMonthTotal = document.getElementById('cardMonthTotal');
+
+  const inputs = [];
+  const rowTotals = [];
+  const monthTotals = [];
+  const columnTotals = [];
+  const headerInputs = [];
+  const headerLabels = [];
+  const cardInputs = [];
+  let grandCell = null;
+
+  // ---------- Year/month selectors ----------
+  MONTHS.forEach((month, m) => {
+    [copyMonthSelect, cardMonthSelect].forEach(select => {
+      const option = document.createElement('option');
+      option.value = String(m);
+      option.textContent = month;
+      select.appendChild(option);
+    });
+  });
+  copyMonthSelect.value = String(displayYear === CURRENT_YEAR ? TODAY : 0);
+  cardMonthSelect.value = String(cardMonth);
+
+  // ---------- Table header ----------
+  const headRow = document.createElement('tr');
+
+  const monthHead = document.createElement('th');
+  monthHead.scope = 'col';
+  monthHead.className = 'th-month';
+  monthHead.textContent = 'Месяц';
+  headRow.appendChild(monthHead);
+
+  function makeHeaderInput(index) {
+    const category = CATEGORIES[index];
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.className = 'th-editable';
+    th.style.setProperty('--c', category.color);
+    th.title = 'Кликните, чтобы переименовать трату';
+
+    const label = document.createElement('span');
+    label.className = 'col-label';
+    label.textContent = labelFor(index);
+    label.classList.toggle('is-placeholder', !String(state.names[index] || '').trim());
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'col-name';
+    input.maxLength = 30;
+    input.placeholder = category.name || ('Свободная ' + category.free);
+    input.value = state.names[index];
+    input.hidden = true;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.dataset.category = String(index);
+    input.setAttribute('aria-label', 'Название траты ' + (index + 1));
+
+    const finishEditing = () => {
+      if (input.hidden) return;
+      state.names[index] = input.value;
+      input.hidden = true;
+      label.hidden = false;
+      label.textContent = labelFor(index);
+      label.classList.toggle('is-placeholder', !String(state.names[index] || '').trim());
+      save();
+      refreshAria();
+      recalc();
+    };
+
+    input.addEventListener('input', () => {
+      state.names[index] = input.value;
+      save();
+      refreshAria();
+      recalc();
+    });
+    input.addEventListener('focus', () => {
+      input.dataset.original = input.value;
+      setTimeout(() => input.select(), 0);
+    });
+    input.addEventListener('blur', finishEditing);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        input.value = input.dataset.original || '';
+        input.blur();
+      }
+    });
+
+    th.addEventListener('click', event => {
+      if (event.target !== input) {
+        label.hidden = true;
+        input.hidden = false;
+        input.focus();
+        input.select();
+      }
+    });
+
+    th.append(label, input);
+    headerInputs.push(input);
+    headerLabels.push(label);
+    return th;
+  }
+
+  CATEGORIES.forEach((category, index) => headRow.appendChild(makeHeaderInput(index)));
+
+  const totalHead = document.createElement('th');
+  totalHead.scope = 'col';
+  totalHead.className = 'th-total';
+  totalHead.textContent = 'Итого за месяц';
+  headRow.appendChild(totalHead);
+
+  table.tHead.appendChild(headRow);
+
+  // ---------- Shared money input behaviour ----------
+  function updateValue(m, c, value, sourceInput, format) {
+    const key = cellKey(m, c);
+    const map = mapFor(layer);
+    if (value) map[key] = value;
+    else delete map[key];
+
+    const text = value ? localized(value) : '';
+    const tableInput = inputs[m] && inputs[m][c];
+    const cardInput = cardInputs[c];
+    if (tableInput && sourceInput !== tableInput) tableInput.value = text;
+    if (cardInput && sourceInput !== cardInput && cardMonth === m) cardInput.value = text;
+    if (format && sourceInput) sourceInput.value = text;
+
+    save();
+    recalc();
+  }
+
+  function focusCell(m, c) {
+    if (m < 0 || m >= MONTHS.length || c < 0 || c >= CC) return;
+    if (view === 'cards') {
+      cardMonth = m;
+      cardMonthSelect.value = String(m);
+      updateCardView(true);
+      cardInputs[c].focus();
+      cardInputs[c].select();
+    } else {
+      inputs[m][c].focus();
+      inputs[m][c].select();
+    }
+  }
+
+  function handleArrows(event, m, c) {
+    let target = null;
+    if (view === 'cards') {
+      if (event.key === 'ArrowUp') target = [m, c - 1];
+      if (event.key === 'ArrowDown') target = [m, c + 1];
+      if (event.key === 'ArrowLeft') target = [m - 1, c];
+      if (event.key === 'ArrowRight') target = [m + 1, c];
+    } else {
+      if (event.key === 'ArrowLeft') target = [m, c - 1];
+      if (event.key === 'ArrowRight') target = [m, c + 1];
+      if (event.key === 'ArrowUp') target = [m - 1, c];
+      if (event.key === 'ArrowDown') target = [m + 1, c];
+    }
+    if (!target) return false;
+    event.preventDefault();
+    if (document.activeElement && document.activeElement.classList.contains('money-input')) {
+      document.activeElement.blur();
+    }
+    focusCell(target[0], target[1]);
+    return true;
+  }
+
+  function handlePaste(event, m, c) {
+    const text = (event.clipboardData || window.clipboardData || {}).getData
+      ? (event.clipboardData || window.clipboardData).getData('text/plain')
+      : '';
+    if (!text || !/[\t\n\r]/.test(text)) return;
+
+    event.preventDefault();
+    const lines = text.replace(/\r/g, '').split('\n');
+    let count = 0;
+
+    lines.forEach((line, di) => {
+      line.split('\t').forEach((raw, ci) => {
+        const targetM = m + di;
+        const targetC = c + ci;
+        if (targetM >= MONTHS.length || targetC >= CC) return;
+        updateValue(targetM, targetC, parseValue(raw), null, false);
+        count++;
+      });
+    });
+
+    if (count) notify('Вставлено ячеек: ' + count);
+  }
+
+  function makeMoneyInput(m, c, isCard) {
+    const getMonth = () => isCard ? cardMonth : m;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = '0';
+    input.className = 'money-input';
+    input.dataset.month = String(m);
+    input.dataset.category = String(c);
+
+    const value = displayedValue(m, c);
+    input.value = value ? localized(value) : '';
+
+    input.addEventListener('focus', () => {
+      const current = displayedValue(getMonth(), c);
+      if (current) input.value = String(current).replace('.', ',');
+      setTimeout(() => input.select(), 0);
+    });
+    input.addEventListener('input', () => {
+      updateValue(getMonth(), c, parseValue(input.value), input, false);
+    });
+    input.addEventListener('blur', () => {
+      updateValue(getMonth(), c, parseValue(input.value), input, true);
+    });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        const current = displayedValue(getMonth(), c);
+        input.value = current ? localized(current) : '';
+        input.blur();
+      } else {
+        handleArrows(event, getMonth(), c);
+      }
+    });
+    input.addEventListener('paste', event => handlePaste(event, getMonth(), c));
+    return input;
+  }
+
+  // ---------- Table body ----------
+  MONTHS.forEach((month, m) => {
+    const tr = document.createElement('tr');
+
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.className = 'th-month';
+
+    const monthName = document.createElement('span');
+    monthName.className = 'month-name';
+    monthName.textContent = month;
+    th.appendChild(monthName);
+
+    const monthSum = document.createElement('span');
+    monthSum.className = 'month-total';
+    monthSum.textContent = money(0);
+    th.appendChild(monthSum);
+
+    const badge = document.createElement('span');
+    badge.className = 'now-badge';
+    badge.textContent = 'сейчас';
+    th.appendChild(badge);
+
+    tr.appendChild(th);
+
+    const rowInputs = [];
+    CATEGORIES.forEach((category, c) => {
+      const td = document.createElement('td');
+      td.className = 'money';
+      td.style.setProperty('--c', category.color);
+      const input = makeMoneyInput(m, c);
+      td.appendChild(input);
+      tr.appendChild(td);
+      rowInputs.push(input);
+    });
+
+    const rowTotal = document.createElement('td');
+    rowTotal.className = 'row-total is-zero';
+    rowTotal.textContent = money(0);
+    tr.appendChild(rowTotal);
+
+    tbody.appendChild(tr);
+    inputs.push(rowInputs);
+    rowTotals.push(rowTotal);
+    monthTotals.push(monthSum);
+  });
+
+  // ---------- Table footer ----------
+  const footRow = document.createElement('tr');
+
+  const footLabel = document.createElement('th');
+  footLabel.scope = 'row';
+
+  const footLong = document.createElement('span');
+  footLong.className = 'foot-long';
+  footLong.textContent = 'Итого за год';
+
+  const footShort = document.createElement('span');
+  footShort.className = 'foot-short';
+  footShort.textContent = 'За год';
+
+  footLabel.append(footLong, footShort);
+  footRow.appendChild(footLabel);
+
+  CATEGORIES.forEach(category => {
+    const td = document.createElement('td');
+    td.style.setProperty('--c', category.color);
+    td.textContent = money(0);
+    td.classList.add('is-zero');
+    footRow.appendChild(td);
+    columnTotals.push(td);
+  });
+
+  grandCell = document.createElement('td');
+  grandCell.className = 'grand';
+  grandCell.textContent = money(0);
+  footRow.appendChild(grandCell);
+  tfoot.appendChild(footRow);
+
+  // ---------- Mobile cards ----------
+  const cardBody = document.getElementById('monthCardBody');
+
+  CATEGORIES.forEach((category, c) => {
+    const row = document.createElement('div');
+    row.className = 'card-cat-row';
+    row.style.setProperty('--c', category.color);
+
+    const name = document.createElement('span');
+    name.className = 'card-cat-name';
+    name.textContent = labelFor(c);
+
+    const input = makeMoneyInput(cardMonth, c, true);
+    row.append(name, input);
+    cardBody.appendChild(row);
+    cardInputs.push(input);
+
+    input._cardName = name;
+  });
+
+  function updateCardView(force) {
+    cardMonthTitle.textContent = MONTHS[cardMonth];
+    cardMonthSelect.value = String(cardMonth);
+    cardNowBadge.hidden = !(displayYear === CURRENT_YEAR && cardMonth === TODAY);
+    document.getElementById('prevMonthBtn').disabled = cardMonth === 0;
+    document.getElementById('nextMonthBtn').disabled = cardMonth === MONTHS.length - 1;
+
+    let total = 0;
+    CATEGORIES.forEach((category, c) => {
+      const value = displayedValue(cardMonth, c);
+      total += value;
+      if (force || document.activeElement !== cardInputs[c]) {
+        cardInputs[c].value = value ? localized(value) : '';
+      }
+      cardInputs[c].dataset.month = String(cardMonth);
+      cardInputs[c]._cardName.textContent = labelFor(c);
+    });
+    cardMonthTotal.textContent = money(total);
+  }
+
+  // ---------- Breakdown ----------
+  const barRefs = CATEGORIES.map(category => {
+    const li = document.createElement('li');
+    li.className = 'bar-item';
+    li.style.setProperty('--c', category.color);
+
+    const nameWrap = document.createElement('div');
+    nameWrap.className = 'bar-name';
+
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const labelEl = document.createElement('span');
+    labelEl.className = 'bar-label';
+
+    nameWrap.append(dot, labelEl);
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    track.appendChild(fill);
+
+    const amountWrap = document.createElement('div');
+    amountWrap.className = 'bar-amount';
+
+    const amountEl = document.createElement('span');
+    const pctEl = document.createElement('span');
+    pctEl.className = 'bar-pct';
+
+    amountWrap.append(amountEl, pctEl);
+    li.append(nameWrap, track, amountWrap);
+
+    return { li, labelEl, fill, amountEl, pctEl };
+  });
+
+  function renderBreakdown(columnSums, grand) {
+    const rows = CATEGORIES
+      .map((category, index) => ({ index, value: columnSums[index] }))
+      .filter(row => row.value > 0)
+      .sort((a, b) => b.value - a.value);
+
+    const hasData = rows.length > 0 && grand > 0;
+    breakdownEmpty.hidden = hasData;
+    breakdownList.hidden = !hasData;
+    breakdownList.replaceChildren();
+
+    rows.forEach(({ index, value }) => {
+      const refs = barRefs[index];
+      const share = (value / grand) * 100;
+      refs.labelEl.textContent = labelFor(index);
+      refs.amountEl.textContent = money(value);
+      refs.pctEl.textContent = Math.round(share) + '%';
+      refs.fill.style.width = Math.max(2, share) + '%';
+      breakdownList.appendChild(refs.li);
+    });
+  }
+
+  // ---------- Trend chart ----------
+  const trendRefs = MONTHS.map((month, m) => {
+    const item = document.createElement('div');
+    item.className = 'trend-item';
+
+    const bars = document.createElement('div');
+    bars.className = 'trend-bars';
+
+    const factBar = document.createElement('div');
+    factBar.className = 'trend-bar';
+
+    const planBar = document.createElement('div');
+    planBar.className = 'trend-bar plan';
+
+    bars.append(factBar, planBar);
+
+    const value = document.createElement('span');
+    value.className = 'trend-value';
+
+    const label = document.createElement('span');
+    label.className = 'trend-label';
+    label.textContent = SHORT_MONTHS[m];
+
+    item.append(bars, value, label);
+    trendChart.appendChild(item);
+    return { item, factBar, planBar, value };
+  });
+
+  function renderTrend(factRows, planRows) {
+    const max = Math.max(1, ...factRows, ...planRows);
+    const hasData = factRows.some(value => value > 0) || planRows.some(value => value > 0);
+    trendEmpty.hidden = hasData;
+    trendScroll.hidden = !hasData;
+
+    trendRefs.forEach((refs, m) => {
+      refs.factBar.style.height = (factRows[m] / max * 100) + '%';
+      refs.planBar.style.height = (planRows[m] / max * 100) + '%';
+      refs.value.textContent = shortMoney(factRows[m]);
+      refs.item.title = MONTHS[m] + ': факт ' + money(factRows[m]) + ', план ' + money(planRows[m]);
+      refs.item.classList.toggle('is-now', displayYear === CURRENT_YEAR && m === TODAY);
+    });
+  }
+
+  // ---------- Calculation ----------
+  function sumLayer(map) {
+    const columnSums = new Array(CC).fill(0);
+    const rowSums = new Array(MONTHS.length).fill(0);
+    let grand = 0;
+
+    for (let m = 0; m < MONTHS.length; m++) {
+      let rowSum = 0;
+      for (let c = 0; c < CC; c++) {
+        const value = map[cellKey(m, c)] || 0;
+        rowSum += value;
+        columnSums[c] += value;
+      }
+      rowSums[m] = rowSum;
+      grand += rowSum;
+    }
+    return { columnSums, rowSums, grand };
+  }
+
+  function recalc() {
+    const fact = sumLayer(state.values);
+    const plan = sumLayer(state.plans);
+    const active = layer === 'plan' ? plan : fact;
+    const isPlan = layer === 'plan';
+
+    active.rowSums.forEach((rowSum, m) => {
+      rowTotals[m].textContent = money(rowSum);
+      rowTotals[m].classList.toggle('is-zero', rowSum === 0);
+      monthTotals[m].textContent = money(rowSum);
+    });
+
+    columnTotals.forEach((cell, c) => {
+      cell.textContent = money(active.columnSums[c]);
+      cell.classList.toggle('is-zero', active.columnSums[c] === 0);
+    });
+
+    grandCell.textContent = money(active.grand);
+    yearTotalEl.textContent = money(active.grand);
+    yearLabelEl.textContent = isPlan ? 'План на год' : 'Итого за год';
+    document.getElementById('yearNote').textContent = isPlan ? 'запланированные траты' : 'фактические траты';
+    avgMonthEl.textContent = money(active.grand / MONTHS.length);
+    avgLabelEl.textContent = isPlan ? 'План в месяц' : 'В среднем за месяц';
+
+    if (displayYear === CURRENT_YEAR) {
+      nowTotalEl.textContent = money(active.rowSums[TODAY]);
+      const monthPlan = plan.rowSums[TODAY];
+      if (isPlan) {
+        nowNoteEl.textContent = 'план на текущий месяц';
+      } else if (monthPlan > 0) {
+        const diff = fact.rowSums[TODAY] - monthPlan;
+        nowNoteEl.textContent = diff > 0
+          ? 'перерасход ' + money(diff) + ' к плану'
+          : diff < 0 ? 'экономия ' + money(-diff) + ' к плану' : 'ровно по плану';
+      } else {
+        nowNoteEl.textContent = 'текущий месяц подсвечен в таблице';
+      }
+    } else {
+      const maxSum = Math.max(...active.rowSums);
+      nowTotalEl.textContent = money(maxSum);
+      nowNoteEl.textContent = maxSum > 0
+        ? MONTHS[active.rowSums.indexOf(maxSum)] + ' · по данным ' + displayYear + ' года' + (isPlan ? ' (план)' : '')
+        : 'по данным ' + displayYear + ' года';
+    }
+
+    diffStat.classList.remove('is-over', 'is-under');
+    if (plan.grand > 0) {
+      const diff = fact.grand - plan.grand;
+      diffTotalEl.textContent = (diff > 0 ? '+' : diff < 0 ? '−' : '') + money(Math.abs(diff));
+      diffNoteEl.textContent = diff > 0 ? 'перерасход за год' : diff < 0 ? 'экономия за год' : 'ровно по плану';
+      diffStat.classList.toggle('is-over', diff > 0);
+      diffStat.classList.toggle('is-under', diff < 0);
+    } else {
+      diffTotalEl.textContent = '—';
+      diffNoteEl.textContent = 'заполните план, чтобы видеть разницу';
+    }
+
+    renderBreakdown(active.columnSums, active.grand);
+    renderTrend(fact.rowSums, plan.rowSums);
+    updateCardView();
+    updateBackupBanner();
+  }
+
+  function refreshAria() {
+    for (let m = 0; m < MONTHS.length; m++) {
+      for (let c = 0; c < CC; c++) {
+        const suffix = layer === 'plan' ? ' (план)' : '';
+        inputs[m][c].setAttribute('aria-label', MONTHS[m] + ': ' + labelFor(c) + suffix);
+      }
+    }
+    CATEGORIES.forEach((category, c) => {
+      cardInputs[c].setAttribute('aria-label', labelFor(c) + ' (выбранный месяц)' + (layer === 'plan' ? ' план' : ''));
+    });
+  }
+
+  function refreshHeaderInputs() {
+    headerInputs.forEach((input, index) => {
+      input.value = state.names[index];
+      input.hidden = true;
+      headerLabels[index].hidden = false;
+      headerLabels[index].textContent = labelFor(index);
+      headerLabels[index].classList.toggle('is-placeholder', !String(state.names[index] || '').trim());
+    });
+  }
+
+  function refreshAllInputs() {
+    for (let m = 0; m < MONTHS.length; m++) {
+      for (let c = 0; c < CC; c++) {
+        const value = displayedValue(m, c);
+        inputs[m][c].value = value ? localized(value) : '';
+      }
+    }
+    updateCardView(true);
+  }
+
+  // ---------- Modes & views ----------
+  function setLayerUI() {
+    const isPlan = layer === 'plan';
+    document.body.classList.toggle('mode-plan', isPlan);
+    document.getElementById('modeFactBtn').setAttribute('aria-pressed', String(!isPlan));
+    document.getElementById('modePlanBtn').setAttribute('aria-pressed', String(isPlan));
+    refreshAria();
+  }
+
+  function setLayer(next) {
+    if (layer === next) return;
+    layer = next;
+    writeSetting(LAYER_KEY, layer);
+    setLayerUI();
+    refreshAllInputs();
+    recalc();
+    notify(next === 'plan' ? 'Теперь редактируете план.' : 'Теперь редактируете факт.');
+  }
+
+  function setViewUI() {
+    const isCards = view === 'cards';
+    tableScroll.hidden = isCards;
+    monthCards.hidden = !isCards;
+    document.getElementById('viewTableBtn').setAttribute('aria-pressed', String(!isCards));
+    document.getElementById('viewCardsBtn').setAttribute('aria-pressed', String(isCards));
+    if (isCards) updateCardView();
+  }
+
+  function setView(next) {
+    if (view === next) return;
+    view = next;
+    writeSetting(VIEW_KEY, view);
+    setViewUI();
+  }
+
+  // ---------- Year switching ----------
+  function updateYearUI() {
+    const isCurrentYear = displayYear === CURRENT_YEAR;
+    Array.from(tbody.rows).forEach((row, index) => {
+      const isNow = isCurrentYear && index === TODAY;
+      row.classList.toggle('is-now', isNow);
+      const badge = row.querySelector('.now-badge');
+      if (badge) badge.hidden = !isNow;
+    });
+
+    if (isCurrentYear) {
+      nowLabelEl.textContent = 'К оплате в ' + MONTHS_IN[TODAY];
+    } else {
+      nowLabelEl.textContent = 'Самый дорогой месяц';
+    }
+
+    yearInput.value = String(displayYear);
+    document.title = 'Расходы на ' + displayYear + ' год';
+  }
+
+  function applyYear(year) {
+    if (year === displayYear) {
+      yearInput.value = String(displayYear);
+      return;
+    }
+
+    writeStorage();
+    clearTimeout(saveTimer);
+    saveTimer = null;
+
+    displayYear = year;
+    const loaded = loadStateFor(displayYear);
+    state.values = loaded.values;
+    state.plans = loaded.plans;
+    state.names = loaded.names;
+
+    cardMonth = displayYear === CURRENT_YEAR ? TODAY : 0;
+    copyMonthSelect.value = String(cardMonth);
+
+    writeSetting(SELECTED_YEAR_KEY, String(displayYear));
+    refreshHeaderInputs();
+    refreshAllInputs();
+    refreshAria();
+    updateYearUI();
+    recalc();
+  }
+
+  // ---------- CSV import ----------
+  function parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const firstLine = text.split(/\r?\n/, 1)[0] || '';
+    const semicolons = (firstLine.match(/;/g) || []).length;
+    const commas = (firstLine.match(/,/g) || []).length;
+    const delimiter = semicolons >= commas ? ';' : ',';
+
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          quoted = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        quoted = true;
+      } else if (ch === delimiter) {
+        row.push(field);
+        field = '';
+      } else if (ch === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else if (ch !== '\r') {
+        field += ch;
+      }
+    }
+    if (field !== '' || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function headerMapping(header) {
+    const mapping = new Array(CC).fill(-1);
+    const used = new Set();
+
+    header.forEach((raw, index) => {
+      const text = String(raw || '').trim().toLowerCase().replace(/\s*\(.*$/, '');
+      if (!text || text === 'месяц' || text.startsWith('итого')) return;
+      const found = CATEGORIES.findIndex((category, i) => {
+        if (mapping[i] >= 0) return false;
+        const label = labelFor(i).toLowerCase();
+        return label === text || category.name.toLowerCase() === text;
+      });
+      if (found >= 0 && !used.has(index)) {
+        mapping[found] = index;
+        used.add(index);
+      }
+    });
+
+    for (let c = 0; c < CC; c++) {
+      if (mapping[c] < 0) {
+        const positional = 1 + c;
+        if (positional < header.length && !used.has(positional)) {
+          mapping[c] = positional;
+          used.add(positional);
+        }
+      }
+    }
+    return mapping;
+  }
+
+  async function importCsv(file) {
+    let text;
+    try {
+      text = await file.text();
+    } catch (error) {
+      notify('Не удалось прочитать файл.');
+      return;
+    }
+
+    const rows = parseCsv(text);
+    let section = 'fact';
+    let mapping = null;
+    const imported = { fact: Object.create(null), plan: Object.create(null) };
+    const counts = { fact: 0, plan: 0 };
+    const namesFromHeader = new Array(CC).fill(null);
+
+    rows.forEach(row => {
+      const first = String(row[0] || '').trim();
+      const lower = first.toLowerCase();
+
+      if (lower === 'план' || lower === 'plan') {
+        section = 'plan';
+        mapping = null;
+        return;
+      }
+      if (lower === 'месяц' || lower === 'month') {
+        mapping = headerMapping(row);
+        CATEGORIES.forEach((category, c) => {
+          const index = mapping[c];
+          if (index < 0 || !row[index]) return;
+          const name = String(row[index]).trim();
+          if (!name || /^Свободная\s+\d+$/i.test(name)) return;
+          namesFromHeader[c] = name;
+        });
+        return;
+      }
+
+      const m = MONTHS.findIndex(month => month.toLowerCase() === lower);
+      if (m < 0 || !mapping) return;
+
+      CATEGORIES.forEach((category, c) => {
+        const index = mapping[c];
+        if (index < 0) return;
+        const value = parseValue(row[index] || '');
+        if (value > 0) imported[section][cellKey(m, c)] = value;
+      });
+      counts[section]++;
+    });
+
+    if (!counts.fact && !counts.plan) {
+      notify('В файле не найдены месяцы. Проверьте формат CSV.');
+      return;
+    }
+
+    const parts = [];
+    if (counts.fact) parts.push('факт: ' + counts.fact + ' мес.');
+    if (counts.plan) parts.push('план: ' + counts.plan + ' мес.');
+    const question = 'Загрузить данные за ' + displayYear + ' год (' + parts.join(', ') + ')?\n' +
+      'Загруженные разделы заменят текущие, остальные останутся без изменений.';
+    if (!window.confirm(question)) return;
+
+    if (counts.fact) state.values = imported.fact;
+    if (counts.plan) state.plans = imported.plan;
+    CATEGORIES.forEach((category, c) => {
+      if (namesFromHeader[c]) state.names[c] = namesFromHeader[c];
+    });
+
+    writeStorage();
+    refreshHeaderInputs();
+    refreshAllInputs();
+    refreshAria();
+    updateYearUI();
+    recalc();
+    notify('Данные за ' + displayYear + ' год загружены.');
+  }
+
+  // ---------- Actions ----------
+  document.getElementById('modeFactBtn').addEventListener('click', () => setLayer('fact'));
+  document.getElementById('modePlanBtn').addEventListener('click', () => setLayer('plan'));
+  document.getElementById('viewTableBtn').addEventListener('click', () => setView('table'));
+  document.getElementById('viewCardsBtn').addEventListener('click', () => setView('cards'));
+
+  document.getElementById('prevMonthBtn').addEventListener('click', () => {
+    if (cardMonth > 0) {
+      cardMonth--;
+      updateCardView(true);
+    }
+  });
+  document.getElementById('nextMonthBtn').addEventListener('click', () => {
+    if (cardMonth < MONTHS.length - 1) {
+      cardMonth++;
+      updateCardView(true);
+    }
+  });
+  cardMonthSelect.addEventListener('change', () => {
+    cardMonth = Number(cardMonthSelect.value);
+    updateCardView(true);
+  });
+
+  document.getElementById('copyMonthBtn').addEventListener('click', () => {
+    const sourceMonth = Number(copyMonthSelect.value);
+    const map = mapFor(layer);
+    const sourceValues = CATEGORIES.map((category, c) => map[cellKey(sourceMonth, c)] || 0);
+    const filled = sourceValues.filter(value => value > 0).length;
+    if (!filled) {
+      notify('В выбранном месяце нет сумм — нечего копировать.');
+      return;
+    }
+    const modeName = layer === 'plan' ? 'план' : 'факт';
+    if (!window.confirm('Скопировать ' + MONTHS[sourceMonth] + ' (' + modeName + ') во все остальные месяцы?\nСуммы в других месяцах будут заменены.')) return;
+
+    MONTHS.forEach((month, m) => {
+      if (m === sourceMonth) return;
+      CATEGORIES.forEach((category, c) => {
+        const key = cellKey(m, c);
+        const value = sourceValues[c];
+        if (value) map[key] = value;
+        else delete map[key];
+      });
+    });
+
+    save();
+    refreshAllInputs();
+    recalc();
+    notify('Скопировано в 11 месяцев: ' + modeName + '.');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (!window.confirm('Очистить все суммы (факт и план) за ' + displayYear + ' год?\nНазвания категорий вернутся к исходным.')) return;
+
+    state.values = emptyMap();
+    state.plans = emptyMap();
+    state.names = DEFAULT_NAMES.slice();
+
+    refreshHeaderInputs();
+    refreshAllInputs();
+    refreshAria();
+    writeStorage();
+    recalc();
+    notify('Данные за ' + displayYear + ' год очищены.');
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('csvBtn').addEventListener('click', downloadCsv);
+  document.getElementById('backupNowBtn').addEventListener('click', downloadCsv);
+  document.getElementById('backupLaterBtn').addEventListener('click', () => {
+    writeSetting(SNOOZE_KEY, new Date().toISOString().slice(0, 10));
+    document.getElementById('backupBanner').hidden = true;
+  });
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('csvFile').click();
+  });
+  document.getElementById('csvFile').addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (file) importCsv(file);
+    event.target.value = '';
+  });
+
+  // ---------- Year input ----------
+  yearInput.addEventListener('input', () => {
+    yearInput.value = yearInput.value.replace(/\D/g, '').slice(0, 4);
+  });
+  yearInput.addEventListener('focus', () => {
+    setTimeout(() => yearInput.select(), 0);
+  });
+  yearInput.addEventListener('blur', () => {
+    const parsed = Number.parseInt(yearInput.value, 10);
+    if (Number.isInteger(parsed) && parsed >= MIN_YEAR && parsed <= MAX_YEAR) {
+      applyYear(parsed);
+    }
+    yearInput.value = String(displayYear);
+  });
+  yearInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      yearInput.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      yearInput.value = String(displayYear);
+      yearInput.blur();
+    }
+  });
+
+  // ---------- Init ----------
+  setLayerUI();
+  setViewUI();
+  refreshAria();
+  updateYearUI();
+  recalc();
+})();
+</script>
+</body>
+</html>
